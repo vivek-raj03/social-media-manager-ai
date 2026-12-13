@@ -19,3 +19,4 @@ class AgentState(TypedDict):
     validation: NotRequired[GateResult]
     input_guardrail: NotRequired[GateResult]
     output_guardrail: NotRequired[GateResult]
+    recipient_file_id: NotRequired[str | None]
