@@ -1,0 +1,31 @@
+from pydantic import SecretStr
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+class Settings(BaseSettings):
+    model_config=SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore"
+    )
+
+    #gneral
+    app_env: str="deleopment"
+    dry_run:bool=True
+
+    # Secrets (required: no default, so a missing value crashes at startup)
+    gemini_api_key: SecretStr
+    database_url: SecretStr
+
+    # Models (change here, not in the graph)
+
+    text_model: str = "gemini-2.5-flash"
+    vision_model: str = "gemini-2.5-flash"
+
+    # Limits from our graph design
+    max_typed_recipients: int = 5
+    max_ask_user_attempts: int = 3
+    max_guardrail_retries: int = 3
+    max_revision_rounds: int = 3
+
+
+settings = Settings()
