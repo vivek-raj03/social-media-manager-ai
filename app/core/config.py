@@ -18,14 +18,16 @@ class Settings(BaseSettings):
 
     # Models (change here, not in the graph)
 
-    text_model: str = "gemini-2.5-flash"
-    vision_model: str = "gemini-2.5-flash"
+    text_model: str = "gemini-3.5-flash"
+    vision_model: str = "gemini-3.5-flash"
 
     # Limits from our graph design
     max_typed_recipients: int = 5
     max_ask_user_attempts: int = 3
     max_guardrail_retries: int = 3
     max_revision_rounds: int = 3
+    max_planner_tool_calls: int=3
+    max_writer_tool_calls: int =3
 
 
 settings = Settings()

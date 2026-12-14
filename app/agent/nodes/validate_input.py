@@ -38,7 +38,7 @@ def validate_input(state: AgentState) -> dict:
         typed_recipients=extract_emails(state["instruction"])
         has_sheet = bool(state.get("recipient_file_id"))
         if not typed_recipients and not has_sheet:
-            return _fail("Add at least one recipient email address.")
+            return _fail("Add at least one recipient email address. or add a list of files containing email address")
 
     return {
         "validation": GateResult(status="ok"),

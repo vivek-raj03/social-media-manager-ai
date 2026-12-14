@@ -6,6 +6,11 @@ class GateResult(BaseModel):
     failed_type: Literal ["hard_fail","soft_fail"] | None = None
     reason: str | None = None
 
+class GuardRailsResult(BaseModel):
+    is_safe: bool
+    category: str | None = None
+    reason: str | None = None
+
 class AgentState(TypedDict):
     #Always present before the graph run 
     thread_id: str
@@ -17,6 +22,6 @@ class AgentState(TypedDict):
     image_id: NotRequired[str| None]
     typed_recipients: NotRequired[list[str]]
     validation: NotRequired[GateResult]
-    input_guardrail: NotRequired[GateResult]
     output_guardrail: NotRequired[GateResult]
     recipient_file_id: NotRequired[str | None]
+    input_guardrails_check: NotRequired[GuardRailsResult]
