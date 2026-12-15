@@ -9,17 +9,26 @@ class Settings(BaseSettings):
     )
 
     #gneral
-    app_env: str="deleopment"
+    app_env: str="development"
     dry_run:bool=True
 
     # Secrets (required: no default, so a missing value crashes at startup)
     gemini_api_key: SecretStr
     database_url: SecretStr
+    groq_api_key: SecretStr
 
     # Models (change here, not in the graph)
 
-    text_model: str = "gemini-3.5-flash"
+    text_model: str = "openai/gpt-oss-20b"
     vision_model: str = "gemini-3.5-flash"
+    text_provider: str = "groq"
+    vision_provider: str = "google_genai"
+
+    #Rag
+    chroma_dir: str = "data/chroma"
+    embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2"
+    rag_top_k: int = 4
+
 
     # Limits from our graph design
     max_typed_recipients: int = 5

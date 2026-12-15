@@ -5,7 +5,6 @@ from app.core.config import settings
 
 
 llm = get_llm()
-
 structured_plan_llm = llm.with_structured_output(Plan)
 
 
@@ -57,7 +56,7 @@ def content_planner(state: AgentState) -> dict:
         )
     ]
     plan = None
-    for i in range(settings.max_llm_retries):
+    for _ in range(settings.max_llm_retries):
         try:
             plan=structured_plan_llm.invoke(messages)
             break

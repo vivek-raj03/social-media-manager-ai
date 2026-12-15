@@ -39,3 +39,5 @@ class AgentState(TypedDict):
     input_guardrails_check: NotRequired[GuardRailsResult]
     plan:NotRequired[Plan]
     planner_check: NotRequired[GateResult]
+    ask_attempts: NotRequired[int] # this is the planner ask attemp
+    user_answer: NotRequired[str]

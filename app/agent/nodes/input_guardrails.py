@@ -1,5 +1,6 @@
 from app.agent.state import AgentState, GateResult, GuardRailsResult
 from langchain_core.messages import SystemMessage, HumanMessage
+from app.core.config import settings
 from app.core.llm import get_llm
 from langchain.agents.middleware.pii import(
     detect_credit_card,
@@ -53,16 +54,22 @@ def input_guardrails(state:AgentState)-> dict:
 
     #Image Checking is not Completed because we do not have the image storage and retrieval configuration done for now
 
-    try:
-        guardrails_check= structured_llm.invoke(messages)
-    
-    except Exception:
-        GuardRailsResult(
+    guardrails_check = None
+    for _ in range(settings.max_llm_retries):
+        try:
+            guardrails_check = structured_llm.invoke(messages)
+            break
+        except Exception as e:
+            print("GUARDRAIL LLM ERROR:", repr(e))   # temporary, to see the real cause
+
+    if guardrails_check is None:
+        guardrails_check = GuardRailsResult(
             is_safe=False,
             category="system_error",
             reason="Safety check unavailable. Please try again.",
         )
+
     return {
-        "instruction":sanitized_instruction,
-        "input_guardrails_check": guardrails_check
+        "instruction": sanitized_instruction,
+        "input_guardrails_check": guardrails_check,
     }

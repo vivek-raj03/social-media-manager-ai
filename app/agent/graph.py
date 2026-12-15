@@ -1,9 +1,14 @@
 from app.agent.state import AgentState
 from langgraph.graph import END, START, StateGraph
+from app.core.config import settings
+from langgraph.checkpoint.memory import MemorySaver
+from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
 from app.agent.nodes.validate_input import validate_input
 from app.agent.nodes.input_guardrails import input_guardrails
 from app.agent.nodes.planner import content_planner
+from app.agent.nodes.ask_user import ask_user
 
+checkpointer = MemorySaver()
 
 
 
@@ -11,7 +16,7 @@ def route_after_user_input_validation(state:AgentState)-> str:
     result = state.get("validation")
     if result is not None and result.status == "ok":
         return "continue"
-    return "stop"
+    return "missing"
 
 def route_after_input_guardrails_validation(state:AgentState)-> str:
     result = state.get("input_guardrails_check")
@@ -20,16 +25,23 @@ def route_after_input_guardrails_validation(state:AgentState)-> str:
     return "stop"
 
 def route_after_planner_check(state:AgentState)-> str:
-    result = state.get("planner_check")
-    if result is not None and result.status=="ok":
-        return "continue"
-    return "stop"
+    check = state.get("planner_check")
+    if check is None or check.status != "ok":
+        return "stop"
+    plan = state.get("plan")
+    if plan is not None and plan.missing_info:
+        if state.get("ask_attempts",0)< settings.max_ask_user_attempts:
+            return "ask_user"
+        return "stop"
+    return "continue"
+
 
 # Create a Graph
 graph = StateGraph(AgentState)  # ty: ignore[invalid-argument-type]
 graph.add_node("validate_input",validate_input)
 graph.add_node("input_guardrails",input_guardrails)
 graph.add_node("planner",content_planner)
+graph.add_node("ask_user",ask_user)
 
 graph.add_edge(START,"validate_input")
 graph.add_conditional_edges(
@@ -45,6 +57,16 @@ graph.add_conditional_edges(
 graph.add_conditional_edges( 
     "planner",
     route_after_planner_check,
-    {"continue":END,"stop":END}
+    {"ask_user":"ask_user","continue":END,"stop":END}
     )
-workflow = graph.compile()
+graph.add_edge("ask_user","input_guardrails")
+
+serde = JsonPlusSerializer(
+    allowed_msgpack_modules=[
+        ("app.agent.state", "GateResult"),
+        ("app.agent.state", "GuardRailsResult"),
+        ("app.agent.state", "Plan"),
+    ]
+)
+
+workflow = graph.compile(checkpointer=MemorySaver(serde=serde))
