@@ -28,6 +28,7 @@ class Settings(BaseSettings):
     max_revision_rounds: int = 3
     max_planner_tool_calls: int=3
     max_writer_tool_calls: int =3
+    max_llm_retries: int=3
 
 
 settings = Settings()

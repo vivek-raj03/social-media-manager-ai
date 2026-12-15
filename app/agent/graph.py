@@ -19,6 +19,12 @@ def route_after_input_guardrails_validation(state:AgentState)-> str:
         return "continue"
     return "stop"
 
+def route_after_planner_check(state:AgentState)-> str:
+    result = state.get("planner_check")
+    if result is not None and result.status=="ok":
+        return "continue"
+    return "stop"
+
 # Create a Graph
 graph = StateGraph(AgentState)  # ty: ignore[invalid-argument-type]
 graph.add_node("validate_input",validate_input)
@@ -36,5 +42,9 @@ graph.add_conditional_edges(
     route_after_input_guardrails_validation,
     {"continue":"planner", "stop":END}
 )
-graph.add_edge( "planner",END)
+graph.add_conditional_edges( 
+    "planner",
+    route_after_planner_check,
+    {"continue":END,"stop":END}
+    )
 workflow = graph.compile()

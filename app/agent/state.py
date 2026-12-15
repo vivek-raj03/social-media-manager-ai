@@ -1,5 +1,5 @@
 from typing import TypedDict, NotRequired, Literal
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 class GateResult(BaseModel):
     status: Literal["pending", "ok", "failed"] = "pending"
@@ -11,6 +11,17 @@ class GuardRailsResult(BaseModel):
     category: str | None = None
     reason: str | None = None
 
+class Plan(BaseModel):
+    topic: str = Field(description="What the post is about, in one sentence")
+    goal: str = Field(description="The purpose: announce, promote, inform, etc.")
+    audience: str = Field(description="Who the content is for")
+    tone: str = Field(description="e.g. professional, friendly, formal")
+    needs_vision: bool = Field(description="True only if the writer must see the attached image")
+    needs_web_search: bool = Field(description="True only if fresh facts from the web are needed")
+    search_query: str | None = Field(default=None, description="Web search query, only if needs_web_search is True")
+    missing_info: list[str] = Field(default_factory=list, description="Questions for the user if something essential is missing, else empty")
+
+
 class AgentState(TypedDict):
     #Always present before the graph run 
     thread_id: str
@@ -20,8 +31,11 @@ class AgentState(TypedDict):
 
     # not required files
     image_id: NotRequired[str| None]
+    attachment_ids: NotRequired[list[str]]
     typed_recipients: NotRequired[list[str]]
     validation: NotRequired[GateResult]
     output_guardrail: NotRequired[GateResult]
     recipient_file_id: NotRequired[str | None]
     input_guardrails_check: NotRequired[GuardRailsResult]
+    plan:NotRequired[Plan]
+    planner_check: NotRequired[GateResult]
