@@ -16,6 +16,7 @@ class Settings(BaseSettings):
     gemini_api_key: SecretStr
     database_url: SecretStr
     groq_api_key: SecretStr
+    tavily_api_key: SecretStr
 
     # Models (change here, not in the graph)
 

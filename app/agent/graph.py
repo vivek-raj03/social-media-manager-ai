@@ -7,8 +7,12 @@ from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
 from app.agent.nodes.validate_input import validate_input
 from app.agent.nodes.input_guardrails import input_guardrails
 from app.agent.nodes.planner import content_planner
+from app.agent.nodes.research_agent import research_agent
 from app.agent.nodes.ask_user import ask_user
 from app.agent.nodes.resolve_recipients import resolve_recipients
+from app.agent.nodes.linkedin_writer import linkedin_writer
+from app.agent.nodes.email_writer import email_writer
+RECENCY_WORDS = ("latest", "recent", "today", "yesterday", "this week", "breaking", "news")
 
 
 
@@ -36,10 +40,24 @@ def route_after_planner_check(state:AgentState)-> str | list[str]:
     target= ["rag_retrieval"]
     if "email" in  state["platforms"]:
         target.append("resolve_recipients")
+    
+    instruction = state["instruction"].lower()
+    if plan is not None and (
+        plan.needs_web_search or any(w in instruction for w in RECENCY_WORDS)
+    ):
+        target.append("research_agent")   
     return target
 
 def join(state: AgentState) -> dict:
     return {}  # no-op, only a sync point
+
+def route_after_join(state: AgentState)->list[str]:
+    target = []
+    if "email" in state.get("platforms"):
+        target.append("email_writer")
+    if "linkedin" in state.get("platforms"):
+        target.append("linkedin_writer")
+    return target
 
 
 # Create a Graph
@@ -50,7 +68,10 @@ graph.add_node("planner",content_planner)
 graph.add_node("ask_user",ask_user)
 graph.add_node("rag_retrieval",rag_retrieval)
 graph.add_node("resolve_recipients",resolve_recipients)
+graph.add_node("research_agent", research_agent)
 graph.add_node("join",join)
+graph.add_node("linkedin_writer",linkedin_writer)
+graph.add_node("email_writer",email_writer)
 
 graph.add_edge(START,"validate_input")
 graph.add_conditional_edges(
@@ -69,18 +90,29 @@ graph.add_conditional_edges(
     {"ask_user":"ask_user",
     "rag_retrieval": "rag_retrieval",
     "resolve_recipients": "resolve_recipients",
+    "research_agent": "research_agent",
     "stop":END}
     )
+graph.add_edge("research_agent", "join")
 graph.add_edge("ask_user","input_guardrails")
 graph.add_edge("rag_retrieval", "join")
 graph.add_edge("resolve_recipients", "join")
-graph.add_edge("join", END)   # temporary, later this becomes the writer routing
+graph.add_conditional_edges(
+    "join",
+    route_after_join,
+    {"linkedin_writer":"linkedin_writer","email_writer":"email_writer"}
+    )
+graph.add_edge("linkedin_writer",END)
+graph.add_edge("email_writer",END)
+
 
 serde = JsonPlusSerializer(
     allowed_msgpack_modules=[
         ("app.agent.state", "GateResult"),
         ("app.agent.state", "GuardRailsResult"),
         ("app.agent.state", "Plan"),
+        ("app.agent.state", "LinkedInDraft"),
+        ("app.agent.state", "EmailDraft"),
     ]
 )
 

@@ -20,7 +20,11 @@ class Plan(BaseModel):
     needs_web_search: bool = Field(description="True only if fresh facts from the web are needed")
     search_query: str | None = Field(default=None, description="Web search query, only if needs_web_search is True")
     missing_info: list[str] = Field(default_factory=list, description="Questions for the user if something essential is missing, else empty")
-
+class LinkedInDraft(BaseModel):
+    post_text: str = Field(description="This is the the main content that we have to post on Linkedin")
+class EmailDraft(BaseModel):
+    subject: str = Field(description="This is for the subject of the mail")
+    body: str = Field(description="This is for the body of the mail")
 
 class AgentState(TypedDict):
     #Always present before the graph run 
@@ -37,9 +41,15 @@ class AgentState(TypedDict):
     output_guardrail: NotRequired[GateResult]
     recipient_file_id: NotRequired[str | None]
     input_guardrails_check: NotRequired[GuardRailsResult]
+    search_results: NotRequired[str]
     plan:NotRequired[Plan]
     planner_check: NotRequired[GateResult]
     ask_attempts: NotRequired[int] # this is the planner ask attempt
     user_answer: NotRequired[str]
     rag_context: NotRequired[str]
     demo_for_resolve_recipient: NotRequired[str]
+    linkedin_draft:NotRequired[LinkedInDraft]
+    email_draft: NotRequired[EmailDraft]
+    feedback: NotRequired[str]
+
+    

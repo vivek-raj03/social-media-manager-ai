@@ -1,60 +1,39 @@
-# test_ask_user.py
-from langgraph.types import Command
-from langchain_core.runnables import RunnableConfig
+# tests/test_full.py
 from app.agent.graph import workflow
+from langchain_core.runnables import RunnableConfig 
 
+CASES = [
+    ("linkedin_news", ["linkedin"],
+     "Write a LinkedIn post about the biggest AI news this week for tech professionals. Professional tone."),
+    ("linkedin_evergreen", ["linkedin"],
+     "Write a LinkedIn post with 5 tips for better team meetings, for managers. Friendly tone."),
+    ("both_news", ["linkedin", "email"],
+     "Write a LinkedIn post and an email about the latest AI agent trends, for B2B marketing teams. Professional tone."),
+]
 
-def run_turn(payload, config):
-    """Run one turn and print what happened."""
-    result = workflow.invoke(payload, config)
-    interrupt = result.get("__interrupt__")
-    print("  interrupt:", bool(interrupt))
-    if interrupt:
-        print("  question :", interrupt[0].value)
-    print("  attempts :", result.get("ask_attempts"))
-    print("  plan set :", result.get("plan") is not None)
-    print("  rag chars:", len(result.get("rag_context", "")))
-    return result
-
-
-def base_state(thread_id: str) -> dict:
-    return {
-        "thread_id": thread_id,
+for name, platforms, instruction in CASES:
+    tid = f"full-{name}"
+    cfg: RunnableConfig = {"configurable": {"thread_id": tid}}
+    state = {
+        "thread_id": tid,
         "user_id": "u1",
-        "instruction": "Post something",   # deliberately vague
-        "platforms": ["linkedin"],
+        "instruction": instruction,
+        "platforms": platforms, 
     }
+    if "email" in platforms:
+        state["typed_recipients"] = ["test@example.com"]
+    print(f"\n=== {name} {platforms} ===")
+    nodes = []
+    for update in workflow.stream(state, cfg, stream_mode="updates"):
+        nodes.extend(update.keys())
+    print("NODES:", nodes)
 
-
-# Test 1: happy path (pause, then a complete answer)
-print("\n=== TEST 1: happy path ===")
-cfg1: RunnableConfig = {"configurable": {"thread_id": "ask-happy"}}
-
-print("Turn 1 (vague instruction):")
-run_turn(base_state("ask-happy"), cfg1)
-
-print("Turn 2 (full answer):")
-run_turn(
-    Command(resume=(
-        "Announce our new AI scheduling tool launch to B2B sales teams, "
-        "professional tone"
-    )),
-    cfg1,
-)
-
-
-# Test 2: max attempts (keep answering vaguely)
-print("\n=== TEST 2: max attempts ===")
-cfg2: RunnableConfig = {"configurable": {"thread_id": "ask-max"}}
-
-print("Turn 1:")
-result = run_turn(base_state("ask-max"), cfg2)
-
-for i in range(2, 7):
-    if not result.get("__interrupt__"):
-        print("Run ended (no more interrupts).")
-        break
-    print(f"Turn {i} (vague answer):")
-    result = run_turn(Command(resume="idk"), cfg2)
-else:
-    print("WARNING: still interrupting after 6 turns, the limit is not working.")
+    final = workflow.get_state(cfg).values
+    plan = final.get("plan")
+    print("needs_web_search:", plan.needs_web_search if plan else None)
+    print("search_query    :", plan.search_query if plan else None)
+    print("search chars    :", len(final.get("search_results", "")))
+    print("rag chars       :", len(final.get("rag_context", "")))
+    print("LINKEDIN:", final.get("linkedin_draft"))
+    print("EMAIL   :", final.get("email_draft"))
+    print(final.get("validation"))
