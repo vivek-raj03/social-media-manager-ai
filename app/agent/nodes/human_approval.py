@@ -1,0 +1,51 @@
+from langgraph.types import interrupt
+from app.agent.state import AgentState, LinkedInDraft, EmailDraft
+
+VALID_ACTIONS = {"approve", "edit", "reject"}
+
+
+def human_approval(state: AgentState) -> dict:
+    platforms = state["platforms"]
+    approvals = dict(state.get("approvals", {}))
+    pending = [p for p in platforms if approvals.get(p) != "approved"]
+
+    # Everything before interrupt() re-runs on resume, so keep it free of side effects.
+    drafts = {}
+    linkedin_draft = state.get("linkedin_draft")
+    if "linkedin" in pending and linkedin_draft is not None:
+        drafts["linkedin"] = {"text": linkedin_draft.post_text}
+    email_draft = state.get("email_draft")
+    if "email" in pending and email_draft is not None:
+        drafts["email"] = {"subject": email_draft.subject, "body": email_draft.body}
+
+    decision = interrupt({"pending": pending, "drafts": drafts})
+
+    updates: dict = {}
+    feedback: dict[str, str] = {}
+    rejected: list[str] = []
+
+    for p in pending:
+        d = decision.get(p) or {}
+        action = d.get("action")
+        if action not in VALID_ACTIONS:
+            raise ValueError(f"Invalid or missing decision for {p}: {action!r}")
+
+        if action == "approve":
+            approvals[p] = "approved"
+        elif action == "edit":
+            approvals[p] = "edited"   # goes back through the Output Guardrail
+            if p == "linkedin":
+                updates["linkedin_draft"] = LinkedInDraft(post_text=d["text"])
+            else:
+                updates["email_draft"] = EmailDraft(subject=d["subject"], body=d["body"])
+        else:  # reject
+            approvals[p] = "rejected"
+            feedback[p] = d.get("feedback", "")
+            rejected.append(p)
+
+    result = {**updates, "approvals": approvals, "feedback": feedback,
+              "failed_platforms": rejected}
+    if rejected:
+        result["human_rounds"] = state.get("human_rounds", 0) + 1
+        result["revision_count"] = 0   # fresh guardrail retry budget for the new draft
+    return result

@@ -50,6 +50,10 @@ class AgentState(TypedDict):
     demo_for_resolve_recipient: NotRequired[str]
     linkedin_draft:NotRequired[LinkedInDraft]
     email_draft: NotRequired[EmailDraft]
-    feedback: NotRequired[str]
+    feedback: NotRequired[dict[str, str]]
+    revision_count: NotRequired[int]
+    failed_platforms: NotRequired[list[str]]
+    approvals: NotRequired[dict[str, str]] 
+    human_rounds: NotRequired[int]
 
     
