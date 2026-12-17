@@ -170,10 +170,27 @@ def _soft_fail(state: AgentState, issues: dict[str, list[str]], **extra) -> dict
     }
 
 
+def _ok(**extra) -> dict:
+    return {
+        **extra,
+        "output_guardrail": GateResult(status="ok"),
+        "feedback": {},
+        "failed_platforms": [],
+    }
+
+
 # ---------- the node ----------
 def output_guardrails(state: AgentState) -> dict:
-    """Layer 1: code checks (free, certain). Layer 2: LLM check (safety, claims)."""
-    platforms = state["platforms"]
+    """Layer 1: code checks (free, certain). Layer 2: LLM check (safety, claims).
+    Platforms the user already approved or cancelled are not checked again."""
+    approvals = state.get("approvals", {})
+    platforms = [
+        p for p in state["platforms"]
+        if approvals.get(p) not in ("approved", "cancelled")
+    ]
+    if not platforms:
+        return _ok()
+
     recipients = state.get("typed_recipients", [])
     issues: dict[str, list[str]] = {}
     cleaned: dict = {}
@@ -205,8 +222,8 @@ def output_guardrails(state: AgentState) -> dict:
     if issues:
         return _soft_fail(state, issues, **cleaned)
 
-    # LLM check runs on the cleaned drafts
-    check = _llm_check({**state, **cleaned})
+    # LLM check runs only on the platforms still under review
+    check = _llm_check({**state, **cleaned, "platforms": platforms})
 
     if check.verdict == "hard_fail":
         return _hard_fail(
@@ -215,14 +232,8 @@ def output_guardrails(state: AgentState) -> dict:
         )
 
     if check.verdict == "soft_fail":
-        flagged = check.platforms or list(platforms)   # fallback: all requested
-        flagged = [p for p in flagged if p in platforms]
+        flagged = [p for p in (check.platforms or platforms) if p in platforms]
         note = check.reason or "Remove claims that are not supported by the sources."
         return _soft_fail(state, {p: [note] for p in flagged}, **cleaned)
 
-    return {
-        **cleaned,
-        "output_guardrail": GateResult(status="ok"),
-        "feedback": {},
-        "failed_platforms": [],
-    }
+    return _ok(**cleaned)

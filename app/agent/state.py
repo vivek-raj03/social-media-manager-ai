@@ -55,5 +55,7 @@ class AgentState(TypedDict):
     failed_platforms: NotRequired[list[str]]
     approvals: NotRequired[dict[str, str]] 
     human_rounds: NotRequired[int]
+    linkedin_result: NotRequired[dict]
+    email_result: NotRequired[dict]
 
     

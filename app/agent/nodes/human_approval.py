@@ -1,13 +1,14 @@
 from langgraph.types import interrupt
 from app.agent.state import AgentState, LinkedInDraft, EmailDraft
 
-VALID_ACTIONS = {"approve", "edit", "reject"}
+VALID_ACTIONS = {"approve", "edit", "reject", "cancel"}
+DONE = ("approved", "cancelled")
 
 
 def human_approval(state: AgentState) -> dict:
     platforms = state["platforms"]
     approvals = dict(state.get("approvals", {}))
-    pending = [p for p in platforms if approvals.get(p) != "approved"]
+    pending = [p for p in platforms if approvals.get(p) not in DONE]
 
     # Everything before interrupt() re-runs on resume, so keep it free of side effects.
     drafts = {}
@@ -32,8 +33,10 @@ def human_approval(state: AgentState) -> dict:
 
         if action == "approve":
             approvals[p] = "approved"
+        elif action == "cancel":
+            approvals[p] = "cancelled"          # dropped, never posted
         elif action == "edit":
-            approvals[p] = "edited"   # goes back through the Output Guardrail
+            approvals[p] = "edited"             # goes back through the guardrail
             if p == "linkedin":
                 updates["linkedin_draft"] = LinkedInDraft(post_text=d["text"])
             else:
@@ -43,8 +46,12 @@ def human_approval(state: AgentState) -> dict:
             feedback[p] = d.get("feedback", "")
             rejected.append(p)
 
-    result = {**updates, "approvals": approvals, "feedback": feedback,
-              "failed_platforms": rejected}
+    result = {
+        **updates,
+        "approvals": approvals,
+        "feedback": feedback,
+        "failed_platforms": rejected,
+    }
     if rejected:
         result["human_rounds"] = state.get("human_rounds", 0) + 1
         result["revision_count"] = 0   # fresh guardrail retry budget for the new draft
