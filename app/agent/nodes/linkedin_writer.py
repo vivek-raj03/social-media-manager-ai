@@ -74,5 +74,8 @@ def linkedin_writer(state: AgentState) -> dict:
         HumanMessage(content=_build_human_prompt(state)),
     ]
 
-    draft = structured_llm.invoke(messages)
+    try:
+        draft = structured_llm.invoke(messages)
+    except Exception as e:
+         raise RuntimeError(f"Failed to generate draft: {e}") from e
     return {"linkedin_draft": draft}

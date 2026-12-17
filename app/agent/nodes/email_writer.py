@@ -75,6 +75,8 @@ def email_writer(state: AgentState) -> dict:
         SystemMessage(content=EMAIL_WRITER_SYSTEM_PROMPT),
         HumanMessage(content=_build_human_prompt(state)),
     ]
-
-    draft = structured_llm.invoke(messages)
+    try:
+        draft = structured_llm.invoke(messages)
+    except Exception as e:
+         raise RuntimeError(f"Failed to generate draft: {e}") from e
     return {"email_draft": draft}

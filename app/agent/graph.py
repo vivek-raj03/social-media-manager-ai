@@ -38,7 +38,7 @@ def route_after_planner_check(state:AgentState)-> str | list[str]:
             return "ask_user"
         return "stop"
     target= ["rag_retrieval"]
-    if "email" in  state["platforms"]:
+    if "email" in  state["platforms"] and state.get("recipient_file_id"):
         target.append("resolve_recipients")
     
     instruction = state["instruction"].lower()
