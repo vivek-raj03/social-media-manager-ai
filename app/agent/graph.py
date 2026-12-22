@@ -47,7 +47,7 @@ def route_after_planner_check(state: AgentState) -> str | list[str]:
         return "stop"
 
     targets = ["rag_retrieval"]                                   # always
-    if "email" in state["platforms"] and state.get("recipient_file_id"):
+    if "email" in state["platforms"]:
         targets.append("resolve_recipients")                      # only with a sheet
 
     instruction = state["instruction"].lower()
@@ -62,7 +62,10 @@ def join(state: AgentState) -> dict:
     return {}  # no-op sync point
 
 
-def route_after_join(state: AgentState) -> list[str]:
+def route_after_join(state: AgentState) -> str | list[str]:
+    check = state.get("recipient_check")
+    if check is not None and check.status == "failed":
+        return "stop"
     targets = []
     if "linkedin" in state["platforms"]:
         targets.append("linkedin_writer")
@@ -162,7 +165,7 @@ graph.add_edge("research_agent", "join")
 graph.add_conditional_edges(
     "join",
     route_after_join,
-    {"linkedin_writer": "linkedin_writer", "email_writer": "email_writer"},
+    {"linkedin_writer": "linkedin_writer", "email_writer": "email_writer","stop": END},
 )
 
 graph.add_edge("linkedin_writer", "output_guardrails")

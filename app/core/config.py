@@ -40,5 +40,10 @@ class Settings(BaseSettings):
     max_writer_tool_calls: int =3
     max_llm_retries: int=3
 
+    # Recipients
+    max_recipients_per_send: int = 200
+    upload_dir: str = "data/uploads"
+    recipient_store_dir: str = "data/recipient_lists"
+
 
 settings = Settings()

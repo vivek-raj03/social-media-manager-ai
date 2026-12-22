@@ -57,5 +57,7 @@ class AgentState(TypedDict):
     human_rounds: NotRequired[int]
     linkedin_result: NotRequired[dict]
     email_result: NotRequired[dict]
-
-    
+    recipient_list_id: NotRequired[str]
+    recipient_count: NotRequired[int]
+    recipient_preview: NotRequired[list[str]]
+    recipient_check: NotRequired[GateResult]

@@ -17,7 +17,13 @@ def human_approval(state: AgentState) -> dict:
         drafts["linkedin"] = {"text": linkedin_draft.post_text}
     email_draft = state.get("email_draft")
     if "email" in pending and email_draft is not None:
-        drafts["email"] = {"subject": email_draft.subject, "body": email_draft.body}
+
+        drafts["email"] = {
+            "subject": email_draft.subject,
+            "body": email_draft.body,
+            "recipient_count": state.get("recipient_count", 0),
+            "recipient_preview": state.get("recipient_preview", []),
+        }
 
     decision = interrupt({"pending": pending, "drafts": drafts})
 

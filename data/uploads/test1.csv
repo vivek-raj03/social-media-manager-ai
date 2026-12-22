@@ -1,0 +1,5 @@
+Name,Work Email
+Alice Smith,Alice@Acme.com
+Bob Jones,bob@corp.io
+Bob Jones,BOB@corp.io
+Bad Row,not-an-email
